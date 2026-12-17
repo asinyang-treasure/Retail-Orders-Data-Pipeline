@@ -1,4 +1,4 @@
-order_id,customer_id,customer_name,customer_email,product_id,product_name,product_category,order_amount,order_currency,order_date,order_status
+﻿order_id,customer_id,customer_name,customer_email,product_id,product_name,product_category,order_amount,order_currency,order_date,order_status
 1001,1,Alice Johnson,alice.j@email.com,101,Laptop,Electronics,1200,USD,10/26/2024,delivered
 1002,2,Bob Smith,bob.s@email.com,102,Mouse,Electronics,25.5,USD,10/27/2024,shipped
 1003,3,Charlie Brown,charlie.b@email.com,103,Desk Chair,Furniture,150.75,USD,10/28/2024,processing
@@ -9,6 +9,7 @@ order_id,customer_id,customer_name,customer_email,product_id,product_name,produc
 1008,3,Charlie Brown,charlie.b@email.com,107,Paper,Office Supplies,12.5,USD,11/1/2024,shipped
 1009,6,Frank Castle,frank.c@email.com,108,Desk Lamp,Furniture,45,USD,11/2/2024,delivered
 1010,4,Diana Prince,diana.p@email.com,101,Laptop,Electronics,1200,USD,11/3/2024,shipped
+1010,4,Diana Prince,diana.p@email.com,101,Laptop,Electronics,1200,USD,11/3/2024,delivered
 1011,7,Grace Lee,grace.l@email.com,109,Keyboard,Electronics,75,USD,11/4/2024,delivered
 1012,1,Alice Johnson,alice.johnson@newmail.com,102,Mouse,Electronics,25.5,USD,11/4/2024,delivered
 1013,8,"Hughes, Ian",ian.h@email.com,110,Bookshelf,Furniture,129.99,USD,11/5/2024,shipped
@@ -20,7 +21,6 @@ order_id,customer_id,customer_name,customer_email,product_id,product_name,produc
 1018,6,Frank Castle,frank.c@email.com,101,Laptop,Electronics,1150,EUR,11/7/2024,delivered
 1019,2,Bob Smith,bob.s@email.com,112,Office Chair,Furniture,,USD,11/8/2024,processing
 1020,10,Julia Park,julia.p@email.com,107,Paper,Office Supplies,12.5,USD,11/8/2024,shipped
-1010,4,Diana Prince,diana.p@email.com,101,Laptop,Electronics,1200,USD,11/3/2024,delivered
 1021,11, Kevin Moss ,kevin.m@email.com,113,Webcam,Electronics,59.99,USD,11/9/2024,processing
 1022,7,Grace Lee,GRACE.L@EMAIL.COM,105,Notebook,Office Supplies,5.99,USD,11/9/2024,shipped
 1023,12,Lena Ortiz,lena.o@email.com,101,Laptop Pro,Electronics,1200,USD,11/10/2024,delivered

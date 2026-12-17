@@ -3,7 +3,7 @@
 #execute --> change/update table
 
 import duckdb
-conn = duckdb.connect('order.duckdb')
+conn = duckdb.connect('orders.duckdb')
 
 #ingest raw data from csv
 raw_table = conn.execute('''CREATE TABLE IF NOT EXISTS orders AS SELECT * FROM read_csv_auto('data/sample_orders.csv')''')
