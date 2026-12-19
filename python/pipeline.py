@@ -3,7 +3,16 @@
 #execute --> change/update table
 
 import duckdb
-conn = duckdb.connect('orders.duckdb')
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parents[1]
+
+DB_PATH = BASE_DIR / "db" / "orders.duckdb"
+CSV_PATH = BASE_DIR / "data" / "sample_orders.csv"
+
+DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+conn = duckdb.connect(str(DB_PATH))
 
 #ingest raw data from csv
 conn.execute('''CREATE OR REPLACE TABLE orders AS SELECT * FROM read_csv_auto('data/sample_orders.csv', all_varchar=true)''')
@@ -33,8 +42,24 @@ conn.execute('''
         LOWER(NULLIF(TRIM(order_status), '')) AS order_status
     FROM orders
 ''')
-
 conn.sql("SELECT * FROM stg_orders")
+
+
+# Data quality check: invalid financial amounts
+invalid_amounts = conn.sql('''
+    SELECT order_id, order_total
+    FROM stg_orders
+    WHERE order_total IS NOT NULL
+        AND TRY_CAST(order_total AS DECIMAL(10,2)) IS NULL
+''').fetchall()
+
+if invalid_amounts:
+    raise ValueError(
+        f"Invalid order totals detected: {invalid_amounts}"
+    )
+
+print("PASS: Order total type validation")
+
 
 #convert data type back to appropriate types
 conn.execute('''CREATE OR REPLACE TABLE stg_orders_typed AS
@@ -168,6 +193,131 @@ conn.execute('''
     SELECT * EXCLUDE (row_num, status_priority)
     FROM ranked_orders
     WHERE row_num = 1''')
-conn.sql("SELECT * FROM stg_orders_resolved").show(max_rows=26)
 
+cleaned_table =conn.sql("SELECT * FROM stg_orders_resolved")
+cleaned_table.show(max_rows=26)
+
+
+#create tables
+
+#Drop tables before creating
+conn.execute("DROP TABLE IF EXISTS fact_orders")
+conn.execute("DROP TABLE IF EXISTS customer_emails")
+
+#dim_customers table
+conn.execute('''CREATE OR REPLACE TABLE dim_customers
+                (   customer_id INTEGER PRIMARY KEY,
+                    customer_name VARCHAR NOT NULL)''')
+dim_customers = conn.execute('''INSERT INTO dim_customers (customer_id, customer_name)
+                SELECT DISTINCT customer_id, customer_name
+                FROM stg_orders_resolved''')
+dim_customers.sql("SELECT * FROM dim_customers").show(max_rows=26)
+
+
+#dim_products table
+conn.execute('''CREATE OR REPLACE TABLE dim_products
+                (   product_id INTEGER PRIMARY KEY,
+                    product_name VARCHAR NOT NULL,
+                    product_category VARCHAR NOT NULL,
+                    name_conflict BOOLEAN NOT NULL)''')
+dim_products = conn.execute('''
+    INSERT INTO dim_products (
+        product_id,
+        product_name,
+        product_category,
+        name_conflict
+    )
+
+    WITH unique_products AS (
+        SELECT DISTINCT
+            product_id,
+            product_name,
+            product_category
+        FROM stg_orders_resolved
+    ),
+
+    ranked_products AS (
+        SELECT *,
+            ROW_NUMBER() OVER (
+                PARTITION BY product_id
+                ORDER BY product_name, product_category
+            ) AS row_num,
+
+            COUNT(DISTINCT product_name) OVER (
+                PARTITION BY product_id
+            ) > 1 AS name_conflict
+
+        FROM unique_products
+    )
+
+    SELECT
+        product_id,
+        product_name,
+        product_category,
+        name_conflict
+    FROM ranked_products
+    WHERE row_num = 1''')
+dim_products.sql("SELECT * FROM dim_products").show(max_rows=26)
+
+#fact_orders table
+conn.execute('''CREATE OR REPLACE TABLE fact_orders
+                (   order_id INTEGER PRIMARY KEY,
+                    customer_id INTEGER REFERENCES dim_customers(customer_id),
+                    product_id INTEGER REFERENCES dim_products(product_id),
+                    order_total DECIMAL(10, 2),
+                    order_currency VARCHAR,
+                    order_date DATE,
+                    order_status VARCHAR,
+                    missing_order_total BOOLEAN,
+                    status_conflict BOOLEAN)''')
+fact_orders = conn.execute('''
+    INSERT INTO fact_orders (
+        order_id,
+        customer_id,
+        product_id,
+        order_total,
+        order_currency,
+        order_date,
+        order_status,
+        missing_order_total,
+        status_conflict)
+
+    SELECT
+        order_id,
+        customer_id,
+        product_id,
+        order_total,
+        order_currency,
+        order_date,
+        order_status,
+        missing_order_total,
+        status_conflict
+    FROM stg_orders_resolved''')
+fact_orders.sql('''SELECT * FROM fact_orders ORDER BY order_id''').show(max_rows=26)
+
+#customer_emails table
+conn.execute('''CREATE OR REPLACE TABLE customer_emails
+                (   customer_id INTEGER PRIMARY KEY REFERENCES dim_customers(customer_id),
+                    primary_email VARCHAR NOT NULL,
+                    alternate_email VARCHAR NULL)''')
+customer_emails = conn.execute('''
+    INSERT INTO customer_emails (
+        customer_id,
+        primary_email,
+        alternate_email
+    )
+
+    SELECT
+        customer_id,
+        MIN(customer_email) AS primary_email,
+
+        CASE
+            WHEN COUNT(DISTINCT customer_email) = 2
+            THEN MAX(customer_email)
+            ELSE NULL
+        END AS alternate_email
+
+    FROM stg_orders_resolved
+    GROUP BY customer_id''')
+customer_emails.sql("SELECT * FROM customer_emails").show(max_rows=26)
 conn.close()
