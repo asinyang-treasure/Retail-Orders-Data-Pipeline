@@ -56,3 +56,8 @@ Negative order totals are retained because they may represent legitimate returns
 Transactions in different currencies are retained using their original amounts and currency codes. Currency conversion is not performed because exchange rate information was not provided.
 
 Revenue recognition, cancellation treatment, and refund policies require further clarification from the business. Defining these financial policies seemed too risky to assume.
+
+
+## Data Pipeline Architecture
+
+![Pipeline Architecture](docs/pipeline_architecture.png)
