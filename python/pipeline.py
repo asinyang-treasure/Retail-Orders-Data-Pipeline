@@ -105,8 +105,6 @@ conn.execute('''
 conn.sql("SELECT * FROM stg_orders_cleaned")
 
 #handle conflicting order_status
-
-
 #check all types of order_status values then rank them based on priority, then select the highest priority value for each order_id
 conn.sql("SELECT DISTINCT order_status FROM stg_orders_cleaned")
 conn.sql('''SELECT DISTINCT order_id, order_status,
@@ -195,7 +193,31 @@ conn.execute('''
     WHERE row_num = 1''')
 
 cleaned_table =conn.sql("SELECT * FROM stg_orders_resolved")
+print("Cleaned and resolved orders table:")
 cleaned_table.show(max_rows=26)
+
+# Validate product category consistency
+category_conflicts = conn.sql('''
+    SELECT product_id
+    FROM stg_orders_resolved
+    GROUP BY product_id
+    HAVING COUNT(DISTINCT product_category) > 1
+''').fetchall()
+
+if category_conflicts:
+    raise ValueError(f"Product category conflicts: {category_conflicts}")
+
+# Validate maximum of two customer emails
+email_conflicts = conn.sql('''
+    SELECT customer_id
+    FROM stg_orders_resolved
+    GROUP BY customer_id
+    HAVING COUNT(DISTINCT customer_email) > 2
+''').fetchall()
+
+if email_conflicts:
+    raise ValueError(f"Customer email limit exceeded: {email_conflicts}")
+
 
 
 #create tables
@@ -211,6 +233,7 @@ conn.execute('''CREATE OR REPLACE TABLE dim_customers
 dim_customers = conn.execute('''INSERT INTO dim_customers (customer_id, customer_name)
                 SELECT DISTINCT customer_id, customer_name
                 FROM stg_orders_resolved''')
+print("dim_customers:")
 dim_customers.sql("SELECT * FROM dim_customers").show(max_rows=26)
 
 
@@ -257,6 +280,7 @@ dim_products = conn.execute('''
         name_conflict
     FROM ranked_products
     WHERE row_num = 1''')
+print("dim_products:")
 dim_products.sql("SELECT * FROM dim_products").show(max_rows=26)
 
 #fact_orders table
@@ -293,6 +317,7 @@ fact_orders = conn.execute('''
         missing_order_total,
         status_conflict
     FROM stg_orders_resolved''')
+print("fact_orders:")
 fact_orders.sql('''SELECT * FROM fact_orders ORDER BY order_id''').show(max_rows=26)
 
 #customer_emails table
@@ -319,5 +344,7 @@ customer_emails = conn.execute('''
 
     FROM stg_orders_resolved
     GROUP BY customer_id''')
+print("customer_emails:")
 customer_emails.sql("SELECT * FROM customer_emails").show(max_rows=26)
+
 conn.close()
