@@ -1,5 +1,3 @@
-# ready-cnd-tasinyang10
-
 ## Technology Statck Selected
  Python and DuckDB. Lightweight and locally hosted database run though python code.
 
@@ -61,3 +59,20 @@ Revenue recognition, cancellation treatment, and refund policies require further
 ## Data Pipeline Architecture
 
 ![Pipeline Architecture](docs/pipeline_architecture.png)
+
+## Running the Pipeline
+
+Install the required dependencies:
+- pip install -r requirements.txt
+
+Run the pipeline from the repository root:
+- python python/pipeline.py
+
+
+## Additional Documentation
+
+- [Data Profiling Findings and Solutions](docs/Profiling%20Findings%20and%20Solutions.md)
+- [Relational Schema](docs/Proposed%20Schema.png)
+- [Future Improvements](docs/Future%20Improvements.md)
+- [Business Query Examples](python/business_queries.ipynb)
+- [Data Profiling Notebook](python/profiling.ipynb)
